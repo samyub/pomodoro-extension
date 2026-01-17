@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=350, initial-scale=1.0">
+  <title>Pomodoro Timer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5" />
+          <path
+            d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+        </svg>
+        <svg class="moon-icon hidden" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Setup Screen -->
+    <div class="screen setup-screen active" id="setupScreen">
+      <h2 class="screen-title">Block Distractions</h2>
+      <p class="screen-subtitle">Add websites to block during focus time</p>
+
+      <div class="site-input-wrapper">
+        <input type="text" class="site-input" id="siteInput" placeholder="e.g., youtube.com">
+        <button class="add-site-btn" id="addSiteBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
+      </div>
+
+      <ul class="blocked-sites-list" id="blockedSitesList">
+        <!-- Blocked sites will be added here -->
+      </ul>
+
+      <button class="primary-btn start-btn" id="startFocusBtn">
+        Start Focusing
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 12h14M12 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Timer Screen -->
+    <div class="screen timer-screen" id="timerScreen">
+      <!-- Mode Toggle -->
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="quick">
+          <span class="mode-time">25/5</span>
+          <span class="mode-label">Quick</span>
+        </button>
+        <button class="mode-btn" data-mode="deep">
+          <span class="mode-time">50/10</span>
+          <span class="mode-label">Deep</span>
+        </button>
+      </div>
+
+      <!-- Tomato Timer -->
+      <div class="tomato-timer">
+        <!-- Progress Ring -->
+        <svg class="progress-ring" viewBox="0 0 200 200">
+          <circle class="progress-ring-bg" cx="100" cy="100" r="85" />
+          <circle class="progress-ring-circle" cx="100" cy="100" r="85" />
+        </svg>
+
+        <!-- Tomato SVG -->
+        <svg class="tomato-svg" viewBox="0 0 200 200">
+          <!-- Stem -->
+          <path class="stem" d="M100 25 Q110 40 100 50 Q90 40 100 25" fill="#16a34a" />
+          <!-- Leaves -->
+          <path class="leaf" d="M100 35 Q130 15 140 35 Q120 45 100 40" fill="#22c55e" />
+          <path class="leaf" d="M100 35 Q70 15 60 35 Q80 45 100 40" fill="#22c55e" />
+          <!-- Body -->
+          <ellipse class="tomato-body" cx="100" cy="115" rx="75" ry="70" fill="#22c55e" />
+          <!-- Highlight -->
+          <ellipse class="highlight" cx="70" cy="90" rx="15" ry="10" fill="#4ade80" opacity="0.4" />
+        </svg>
+
+        <!-- Timer Content (on top of tomato) -->
+        <div class="timer-content">
+          <div class="phase-label">Focus</div>
+          <div class="timer-display">25:00</div>
+          <div class="session-dots">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button class="control-btn reset-btn" id="resetBtn" title="Reset">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+        </button>
+        <button class="control-btn play-btn" id="playBtn">
+          <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          <svg class="pause-icon hidden" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" />
+            <rect x="14" y="4" width="4" height="16" />
+          </svg>
+        </button>
+        <button class="control-btn skip-btn" id="skipBtn" title="Skip">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M5 4l10 8-10 8V4z" />
+            <rect x="17" y="4" width="2" height="16" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Back to setup -->
+      <button class="back-btn" id="backBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+        Edit Blocked Sites
+      </button>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+
+</html>

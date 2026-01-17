@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stay Focused! 🍅</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: linear-gradient(135deg, #1a1f25 0%, #252b33 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            text-align: center;
+            padding: 40px;
+            max-width: 500px;
+        }
+
+        .tomato {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 30px;
+            animation: bounce 2s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: #22c55e;
+        }
+
+        p {
+            font-size: 18px;
+            color: #9ca3af;
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+
+        .site-name {
+            display: inline-block;
+            background: rgba(34, 197, 94, 0.1);
+            color: #22c55e;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            margin: 20px 0;
+        }
+
+        .message {
+            font-size: 24px;
+            margin-top: 30px;
+            color: #ffffff;
+        }
+
+        .back-btn {
+            margin-top: 30px;
+            padding: 14px 28px;
+            background: #22c55e;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .back-btn:hover {
+            background: #16a34a;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <svg class="tomato" viewBox="0 0 200 200">
+            <path d="M100 25 Q110 40 100 50 Q90 40 100 25" fill="#16a34a" />
+            <path d="M100 35 Q130 15 140 35 Q120 45 100 40" fill="#22c55e" />
+            <path d="M100 35 Q70 15 60 35 Q80 45 100 40" fill="#22c55e" />
+            <ellipse cx="100" cy="115" rx="75" ry="70" fill="#22c55e" />
+            <ellipse cx="70" cy="90" rx="15" ry="10" fill="#4ade80" opacity="0.4" />
+            <ellipse cx="85" cy="105" rx="8" ry="10" fill="#1a1f25" />
+            <ellipse cx="115" cy="105" rx="8" ry="10" fill="#1a1f25" />
+            <path d="M85 130 Q100 145 115 130" stroke="#1a1f25" stroke-width="4" fill="none" stroke-linecap="round" />
+        </svg>
+
+        <h1>🍅 Pomodoro Active!</h1>
+
+        <p>You're currently in a focus session.</p>
+
+        <div class="site-name" id="blockedSite">This site is blocked</div>
+
+        <p class="message">Stay focused, you've got this! 💪</p>
+
+        <button class="back-btn" id="closeBtn">Close Tab</button>
+    </div>
+
+    <script src="blocked.js"></script>
+</body>
+
+</html>
