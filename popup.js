@@ -12,10 +12,12 @@ let state = {
   totalTime: MODES.quick.focus,
   isRunning: false,
   sessions: 0,
-  intervalId: null,
   blockedSites: [],
   theme: 'dark'
 };
+
+// Update interval for syncing with background
+let updateIntervalId = null;
 
 // DOM Elements - Setup Screen
 const setupScreen = document.getElementById('setupScreen');
@@ -47,14 +49,21 @@ const CIRCUMFERENCE = 2 * Math.PI * 85;
 progressCircle.style.strokeDasharray = CIRCUMFERENCE;
 
 // Initialize
-function init() {
-  loadState();
-  updateDisplay();
-  updateProgressRing();
-  updatePhaseStyles();
-  updateSessionDots();
+async function init() {
+  await loadLocalState();
+  await syncWithBackground();
   renderBlockedSites();
   applyTheme();
+
+  // Show timer screen if timer is running, otherwise show setup screen
+  if (state.isRunning) {
+    showTimerScreen();
+  } else {
+    showSetupScreen();
+  }
+
+  // Start continuous updates
+  startUpdateLoop();
 
   // Event listeners - Setup
   addSiteBtn.addEventListener('click', addBlockedSite);
@@ -72,9 +81,46 @@ function init() {
   modeBtns.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
 }
 
+// Continuous update loop using requestAnimationFrame for smooth updates
+function startUpdateLoop() {
+  async function update() {
+    await syncWithBackground();
+    updateIntervalId = requestAnimationFrame(update);
+  }
+  updateIntervalId = requestAnimationFrame(update);
+}
+
+// Sync state with background service worker
+async function syncWithBackground() {
+  try {
+    const response = await chrome.runtime.sendMessage({ action: 'getState' });
+    if (response && !response.error) {
+      state.isRunning = response.isRunning;
+      state.timeRemaining = response.timeRemaining;
+      state.totalTime = response.totalTime;
+      state.phase = response.phase;
+      state.mode = response.mode;
+      state.sessions = response.sessions;
+
+      updateDisplay();
+      updateProgressRing();
+      updatePhaseStyles();
+      updateSessionDots();
+      updatePlayButton();
+      container.classList.toggle('running', state.isRunning);
+
+      modeBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === state.mode);
+      });
+    }
+  } catch (error) {
+    // Background might not be ready yet, ignore error
+    console.log('Waiting for background...');
+  }
+}
+
 // Screen navigation
 function showSetupScreen() {
-  pauseTimer();
   setupScreen.classList.add('active');
   timerScreen.classList.remove('active');
 }
@@ -94,7 +140,7 @@ function addBlockedSite() {
 
   if (!state.blockedSites.includes(cleanSite)) {
     state.blockedSites.push(cleanSite);
-    saveState();
+    saveBlockedSites();
     renderBlockedSites();
   }
 
@@ -103,7 +149,7 @@ function addBlockedSite() {
 
 function removeBlockedSite(site) {
   state.blockedSites = state.blockedSites.filter(s => s !== site);
-  saveState();
+  saveBlockedSites();
   renderBlockedSites();
 }
 
@@ -139,7 +185,7 @@ function renderBlockedSites() {
 function toggleTheme() {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
   applyTheme();
-  saveState();
+  saveTheme();
 }
 
 function applyTheme() {
@@ -148,117 +194,61 @@ function applyTheme() {
   moonIcon.classList.toggle('hidden', state.theme === 'dark');
 }
 
-// Timer functions
-function toggleTimer() {
+// Timer functions - communicate with background
+async function toggleTimer() {
   if (state.isRunning) {
-    pauseTimer();
+    await pauseTimer();
   } else {
-    startTimer();
+    await startTimer();
   }
 }
 
-function startTimer() {
-  state.isRunning = true;
-  container.classList.add('running');
-  updatePlayButton();
-
-  // Set timer active for background script
-  chrome.storage.local.set({ isTimerActive: true });
-
-  state.intervalId = setInterval(() => {
-    state.timeRemaining--;
-    updateDisplay();
-    updateProgressRing();
-    saveState();
-
-    if (state.timeRemaining <= 0) {
-      timerComplete();
-    }
-  }, 1000);
-}
-
-function pauseTimer() {
-  state.isRunning = false;
-  container.classList.remove('running');
-  clearInterval(state.intervalId);
-  updatePlayButton();
-
-  // Set timer inactive for background script
-  chrome.storage.local.set({ isTimerActive: false });
-  saveState();
-}
-
-function resetTimer() {
-  pauseTimer();
-  state.timeRemaining = state.totalTime;
-  updateDisplay();
-  updateProgressRing();
-  saveState();
-}
-
-function skipPhase() {
-  pauseTimer();
-  switchPhase();
-}
-
-function timerComplete() {
-  pauseTimer();
-  showNotification();
-
-  if (state.phase === 'focus') {
-    state.sessions = Math.min(state.sessions + 1, 4);
-    updateSessionDots();
-
-    if (state.sessions >= 4) {
-      state.sessions = 0;
-      updateSessionDots();
-    }
+async function startTimer() {
+  try {
+    await chrome.runtime.sendMessage({ action: 'start' });
+  } catch (error) {
+    console.error('Error starting timer:', error);
   }
-
-  switchPhase();
 }
 
-function switchPhase() {
-  const modeConfig = MODES[state.mode];
-
-  if (state.phase === 'focus') {
-    state.phase = 'break';
-    state.totalTime = modeConfig.break;
-  } else {
-    state.phase = 'focus';
-    state.totalTime = modeConfig.focus;
+async function pauseTimer() {
+  try {
+    await chrome.runtime.sendMessage({ action: 'pause' });
+  } catch (error) {
+    console.error('Error pausing timer:', error);
   }
-
-  state.timeRemaining = state.totalTime;
-  updateDisplay();
-  updateProgressRing();
-  updatePhaseStyles();
-  saveState();
 }
 
-function setMode(mode) {
+async function resetTimer() {
+  try {
+    await chrome.runtime.sendMessage({ action: 'reset' });
+  } catch (error) {
+    console.error('Error resetting timer:', error);
+  }
+}
+
+async function skipPhase() {
+  try {
+    await chrome.runtime.sendMessage({ action: 'skip' });
+  } catch (error) {
+    console.error('Error skipping phase:', error);
+  }
+}
+
+async function setMode(mode) {
   if (state.mode === mode) return;
 
-  pauseTimer();
-  state.mode = mode;
-  state.phase = 'focus';
-  state.totalTime = MODES[mode].focus;
-  state.timeRemaining = state.totalTime;
-
-  modeBtns.forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.mode === mode);
-  });
-
-  updateDisplay();
-  updateProgressRing();
-  updatePhaseStyles();
-  saveState();
+  try {
+    await chrome.runtime.sendMessage({ action: 'setMode', mode: mode });
+  } catch (error) {
+    console.error('Error setting mode:', error);
+  }
 }
 
 // UI Updates
 function updateDisplay() {
   const minutes = Math.floor(state.timeRemaining / 60);
-  const seconds = state.timeRemaining % 60;
+  const seconds = Math.floor(state.timeRemaining % 60);
   timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   phaseLabel.textContent = state.phase === 'focus' ? 'Focus' : 'Break';
 }
@@ -284,74 +274,35 @@ function updateSessionDots() {
   });
 }
 
-// Notifications
-function showNotification() {
-  if (!('Notification' in window)) return;
+// State persistence (local-only: blocked sites and theme)
+function saveBlockedSites() {
+  chrome.storage.local.set({ blockedSites: state.blockedSites });
+}
 
-  if (Notification.permission === 'granted') {
-    createNotification();
-  } else if (Notification.permission !== 'denied') {
-    Notification.requestPermission().then(permission => {
-      if (permission === 'granted') {
-        createNotification();
+function saveTheme() {
+  chrome.storage.local.set({ theme: state.theme });
+}
+
+async function loadLocalState() {
+  return new Promise((resolve) => {
+    chrome.storage.local.get(['blockedSites', 'theme'], (result) => {
+      if (result.blockedSites) {
+        state.blockedSites = result.blockedSites;
       }
+      if (result.theme) {
+        state.theme = result.theme;
+      }
+      resolve();
     });
+  });
+}
+
+// Cleanup on popup close
+window.addEventListener('beforeunload', () => {
+  if (updateIntervalId) {
+    cancelAnimationFrame(updateIntervalId);
   }
-}
-
-function createNotification() {
-  const title = state.phase === 'focus' ? '🍅 Focus Complete!' : '☕ Break Over!';
-  const body = state.phase === 'focus'
-    ? 'Great work! Time for a break.'
-    : 'Ready to focus again?';
-
-  new Notification(title, { body, icon: 'icons/icon128.png' });
-}
-
-// State persistence
-function saveState() {
-  chrome.storage.local.set({
-    pomodoroState: {
-      mode: state.mode,
-      phase: state.phase,
-      timeRemaining: state.timeRemaining,
-      totalTime: state.totalTime,
-      sessions: state.sessions,
-      theme: state.theme
-    },
-    blockedSites: state.blockedSites
-  });
-}
-
-function loadState() {
-  chrome.storage.local.get(['pomodoroState', 'blockedSites'], (result) => {
-    if (result.pomodoroState) {
-      const saved = result.pomodoroState;
-      state.mode = saved.mode || 'quick';
-      state.phase = saved.phase || 'focus';
-      state.sessions = saved.sessions || 0;
-      state.totalTime = saved.totalTime || MODES[state.mode].focus;
-      state.timeRemaining = saved.timeRemaining || state.totalTime;
-      state.theme = saved.theme || 'dark';
-      state.isRunning = false;
-
-      modeBtns.forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.mode === state.mode);
-      });
-
-      updateDisplay();
-      updateProgressRing();
-      updatePhaseStyles();
-      updateSessionDots();
-      applyTheme();
-    }
-
-    if (result.blockedSites) {
-      state.blockedSites = result.blockedSites;
-      renderBlockedSites();
-    }
-  });
-}
+});
 
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', init);
